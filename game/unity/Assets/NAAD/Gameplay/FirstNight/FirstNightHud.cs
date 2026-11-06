@@ -9,15 +9,44 @@ namespace NAAD.Gameplay.FirstNight
     {
         [SerializeField] private FirstNightController controller;
 
+        [Header("Display")]
+        [Tooltip("Start with the panel expanded. Press the toggle key to collapse it.")]
+        [SerializeField] private bool visibleOnStart = true;
+
+        [Tooltip("Collapse/expand the panel so the screen-space UI underneath is visible.")]
+        [SerializeField] private KeyCode toggleKey = KeyCode.F1;
+
+        private bool _visible;
+
         private void Awake()
         {
             if (controller == null)
                 controller = GetComponent<FirstNightController>();
+
+            _visible = visibleOnStart;
+        }
+
+        private void Update()
+        {
+            if (UnityEngine.Input.GetKeyDown(toggleKey))
+            {
+                _visible = !_visible;
+            }
         }
 
         private void OnGUI()
         {
             if (controller == null) return;
+
+            // This IMGUI panel is the only thing that actually drives the night, and it
+            // draws over the screen-space UI shell (UIRoot). Keep it collapsible so the
+            // canvas can be seen without losing the controls.
+            if (!_visible)
+            {
+                GUI.Label(new Rect(12, 12, 460, 22),
+                    $"[{toggleKey}] First Night panel — press to expand");
+                return;
+            }
 
             const int w = 420;
             var x = 12;
