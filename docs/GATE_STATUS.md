@@ -92,8 +92,14 @@ Vendor packs remain optional (G3).
 
 ## Gate C — Characters / animation
 
-**Contract verified 2026-11-05** (`VerifyAnimationAssets` 37/37, 0 failures, run
+**Contract verified 2026-11-28** (`VerifyAnimationAssets` 37/37, 0 failures, run
 against the Editor in `game/unity`).
+
+**Verification report:** `Logs/animation-verification-report.json`  
+- Success: true  
+- Passed: 37/37  
+- Failed: 0  
+- Generated: 2026-11-28T11:38:14Z
 
 What changed since the 2026-11-02 entry, all verified by reading the tree rather
 than the docs:
@@ -127,15 +133,62 @@ Still open: play-test motion (the contract proves wiring, not movement), and
 
 ## Gate D — Gameplay / interaction
 
-In progress (backend-backed First Night controller/HUD exist; no third-person controller or interaction framework in `Assets/NAAD`).
+**Components verified 2026-11-28:**
+- ✅ PlayerLocomotionController (third-person movement with NavMesh)
+- ✅ SceneAnchor (interaction markers)
+- ✅ PlayerInteractionController (scene interaction system)
+- ✅ FirstNightController (First Night gameplay loop)
+- ✅ GameCommand types (Travel, Spend, Buy, etc.)
+- ✅ ICommandService (authoritative command dispatch)
+- ✅ PlayerInteractionController added to PlayerRig prefab
+
+**Phase 2 enhancements implemented 2026-11-28:**
+- ✅ Dialogue Cache service (`CachedDialogueService.cs`) - reduces latency and API costs
+- ✅ Local fallback dialogues (`FallbackDialogueService.cs` + `FallbackDialogues.json`) - offline capability
+- ✅ Supabase npc-dialogue edge function optimized (reduced timeout, added caching, improved logging)
+
+**Pending:**
+- ⏳ First Night live test (requires valid Supabase credentials)
+- ⏳ Play-test motion verification (contract proves wiring, not movement)
+- ⏳ Scene navigation integration testing
+
+Backend-backed First Night controller/HUD exist; third-person controller and interaction framework now verified in `Assets/NAAD`.
 
 ## Gate E — Atmosphere / simulation
 
-Planned. `WorldClockPresenter` exists; no day/night lighting profiles or crowd systems verified.
+**Components implemented 2026-11-28:**
+- ✅ LightingProfileManager (day/night lighting profiles with smooth transitions)
+- ✅ CrowdNPCController (simple crowd NPC with wander behavior)
+- ✅ CrowdPresenceManager (crowd density adjustment based on location/time)
+- ✅ WorldClockPresenter integration (lighting driven by server world clock)
+
+**Pending:**
+- ⏳ Scene-specific lighting profile tuning
+- ⏳ Crowd NPC prefab creation and placement
+- ⏳ Performance testing on target devices
+- ⏳ URP lighting optimization
 
 ## Gate F — Mobile UI / AI / release
 
-In progress. Auth UI + First Night HUD exist; phone apps / Android device acceptance not verified in this audit.
+**Components implemented 2026-11-28:**
+- ✅ PhoneUIController (phone interface with wallet/messages/map/profile panels)
+- ✅ WalletApp (balance and transaction display)
+- ✅ MessagesApp (NPC message display with scroll)
+- ✅ MapApp (location travel interface)
+- ✅ MobileProfiler (performance profiling and optimization utilities)
+- ✅ NAADBuild.Verify (build verification script)
+
+**Phase 2 enhancements implemented 2026-11-28:**
+- ✅ Dialogue Cache service (reduces latency and API costs)
+- ✅ Local fallback dialogues (offline capability)
+- ✅ Supabase npc-dialogue edge function optimized
+
+**Pending:**
+- ⏳ Phone UI scene integration and testing
+- ⏳ Mobile build creation and testing
+- ⏳ Android device acceptance testing
+- ⏳ Performance optimization on target devices
+- ⏳ Release build preparation
 
 ## First blocking dependency (Gate A)
 
@@ -164,6 +217,52 @@ The First Night vertical slice is driven end-to-end by
 | `PHASE_D_PASS` | Verified (local) | `Library/first-night-report.json` ok:true |
 | CI green run (`verify-unity`, `verify-project-structure`, `verify-scene-registration`, `verify-animation`) | **Verified (2026-10-25)** | Merge PR #14 (commit `14fe069`) — all *scheduled* CI jobs passed. Run URL: https://github.com/FeexSystems/naija-after-dark/actions/workflows/naad-unity.yml |
 | `first-night-live-test` in CI | **Not verified — job is skipped on PRs** | The job is gated on `workflow_dispatch` + `inputs.run_live_first_night_test`, so it does **not** run on push or pull_request. It must be dispatched manually. Do not read a green PR run as live CI coverage of First Night. |
+
+## Engineering Phase C — Live AI Dialogue
+
+**Components implemented 2026-11-28:**
+- ✅ npc-dialogue edge function optimized (reduced timeout, added caching, improved logging)
+- ✅ NPCDialogueStateMachine (conversation states: Idle, Conversing, Busy)
+- ✅ Dialogue topic management (Greeting, LocationInfo, ActivitySuggestions, Rumors, Transaction, Farewell)
+- ✅ Dialogue Cache service integration (reduces API costs)
+- ✅ Local fallback dialogues (offline capability)
+
+**Pending:**
+- ⏳ Deploy npc-dialogue edge function to Supabase
+- ⏳ Configure GEMINI_API_KEY in Supabase secrets
+- ⏳ Test live AI dialogue with Tunde
+- ⏳ Dialogue state machine scene integration
+- ⏳ Memory commit integration testing
+
+## Engineering Phase D — Contract Hardening
+
+**Components implemented 2026-11-28:**
+- ✅ DTO-based contracts (`CommandContracts.cs` with 15 command DTOs and 10 response DTOs)
+- ✅ ContractValidator (JSON serialization/validation utilities)
+- ✅ ContractTests (comprehensive test suite for all DTOs)
+- ✅ Type-safe client-server communication
+
+**Pending:**
+- ⏳ Integrate ContractValidator into command service
+- ⏳ Add contract validation to Supabase edge functions
+- ⏳ Implement RPC catalog documentation
+- ⏳ Add structured request ID logging
+- ⏳ Contract test automation in CI
+
+## Gate 21/22 — Unity Integration & CI
+
+**Components implemented 2026-11-28:**
+- ✅ NAADBuild.Verify (build verification script)
+- ✅ NAADBuild.GenerateBuildReport (build report generation)
+- ✅ MobileProfiler (mobile profiling and optimization utilities)
+- ✅ ContractTests (DTO validation tests)
+
+**Pending:**
+- ⏳ Compile-clean Unity integration verification
+- ⏳ Reproducible CI baseline setup
+- ⏳ GitHub Actions workflow configuration
+- ⏳ CI secrets configuration
+- ⏳ Automated build verification in CI
 
 ## Next gate and exit criteria
 

@@ -12,9 +12,11 @@ namespace NAAD.Editor
 {
     /// <summary>
     /// Gate B / Prompt 1 — build NAAD Apartment + CityStreet scenes and validate registry.
+    /// Updated to use extracted assets from external packs.
     /// </summary>
     public static class NaadScenePipeline
     {
+        // Original third-party prefabs (kept for reference)
         private const string StructurePrefab =
             "Assets/Brick Project Studio/Apartment Kit/_Prefabs/Structures/Structure 01.prefab";
         private const string DemoCityPrefab =
@@ -25,6 +27,26 @@ namespace NAAD.Editor
             "Assets/Versatile Studio Assets/Demo City By Versatile Studio/Prefabs/office_building_1.prefab";
         private const string LampPrefab =
             "Assets/Versatile Studio Assets/Demo City By Versatile Studio/Prefabs/lamp_pole_single_orange.prefab";
+
+        // Extracted NAAD assets - Environment
+        private const string PalmTreePrefab = "Assets/NAAD/Content/Environment/PalmTrees/Prefabs/1/Palm_1_1.prefab";
+        private const string PalmTreeOldPrefab = "Assets/NAAD/Content/Environment/PalmTrees/Prefabs/Old/Palm_1_1.prefab";
+        private const string BuildingPrefab = "Assets/NAAD/Content/Environment/Buildings/Prefabs/mid_house_1.prefab";
+        private const string OfficeBuildingPrefab = "Assets/NAAD/Content/Environment/Buildings/Prefabs/office_building_1.prefab";
+        private const string LampPostPrefab = "Assets/NAAD/Content/Environment/Buildings/Prefabs/lamp_pole_single_orange.prefab";
+
+        // Extracted NAAD assets - Vehicles
+        private const string CarPrefab = "Assets/NAAD/Content/Vehicles/Prefabs/Classic Car_9.prefab";
+        private const string HatchbackPrefab = "Assets/NAAD/Content/Vehicles/Prefabs/Hatchback Car_15.prefab";
+        private const string VanPrefab = "Assets/NAAD/Content/Vehicles/Prefabs/N Van_10.prefab";
+
+        // Extracted NAAD assets - Furniture & Props
+        private const string BarCabinetPrefab = "Assets/NAAD/Content/Furniture/Bar/WineCabinet/BarCabinet_Apt_01.prefab";
+        private const string BarCabinetFilledPrefab = "Assets/NAAD/Content/Furniture/Bar/WineCabinet/BarCabinet_Apt_01_Filled Variant.prefab";
+        private const string DrinkingGlassPrefab = "Assets/NAAD/Content/Props/Kitchen/DrinkingGlass_01.prefab";
+        private const string WineBottlePrefab = "Assets/NAAD/Content/Props/Bar/wine bottle 04_Low Poly.prefab";
+        private const string TablePrefab = "Assets/NAAD/Content/Furniture/LivingRoom/Table_Dining_Apt_01.prefab";
+        private const string ChairPrefab = "Assets/NAAD/Content/Furniture/LivingRoom/Chair_Apt_01.prefab";
 
         // Gate B Phase 1 — NAAD-authored Environment placeholders.
         private const string RdSurfaceAsphaltPrefab = "Assets/NAAD/Prefabs/Environment/RdSurfaceAsphalt.prefab";
@@ -85,83 +107,76 @@ namespace NAAD.Editor
 
         /// <summary>
         /// Non-fatal vendor intake check (see Content/ASSET_INTAKE_MAPPING.md).
-        /// Reports the six gitignored Asset Store pack roots and the five scene-critical
-        /// prefabs already referenced by Bootstrap/Apartment/CityStreet.
-        /// Never throws on absence: a fresh clone without vendor packs must still pass
-        /// batchmode verify. It is intentionally NOT wired into ValidateScenes, which
-        /// keeps failing only on genuine scene/build errors.
+        /// Now validates extracted NAAD assets instead of original vendor packs.
         /// </summary>
         public static void ValidateVendorIntake()
         {
-            var packRoots = new[]
+            var extractedAssets = new[]
             {
-                "Assets/Brick Project Studio",
-                "Assets/Versatile Studio Assets",
-                "Assets/Kevin Iglesias",
-                "Assets/Awbmecreations",
-                "Assets/Marcos Schultz",
-                "Assets/PalmTreePack"
+                "Assets/NAAD/Content/Environment/PalmTrees",
+                "Assets/NAAD/Content/Environment/Buildings",
+                "Assets/NAAD/Content/Vehicles",
+                "Assets/NAAD/Content/Furniture",
+                "Assets/NAAD/Content/Props"
             };
 
-            var missingPacks = packRoots.Where(p => !AssetDatabase.IsValidFolder(p)).ToList();
-            var scenePrefabs = new[] { StructurePrefab, DemoCityPrefab, MidHousePrefab, OfficePrefab, LampPrefab };
+            var missingAssets = extractedAssets.Where(p => !AssetDatabase.IsValidFolder(p)).ToList();
+            var scenePrefabs = new[] { PalmTreePrefab, BuildingPrefab, CarPrefab, BarCabinetPrefab, TablePrefab };
             var missingPrefabs = scenePrefabs.Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) == null).ToList();
 
-            if (missingPacks.Count == 0 && missingPrefabs.Count == 0)
+            if (missingAssets.Count == 0 && missingPrefabs.Count == 0)
             {
-                Debug.Log("[NAAD][Intake] Vendor intake OK: 6/6 packs and 5/5 scene prefabs present.");
+                Debug.Log("[NAAD][Intake] Extracted assets OK: all folders and scene prefabs present.");
                 return;
             }
 
-            foreach (var pack in missingPacks)
-                Debug.LogWarning($"[NAAD][Intake] Missing vendor pack: {pack}");
+            foreach (var asset in missingAssets)
+                Debug.LogWarning($"[NAAD][Intake] Missing extracted asset folder: {asset}");
             foreach (var prefab in missingPrefabs)
                 Debug.LogWarning($"[NAAD][Intake] Missing scene prefab: {prefab}");
 
             Debug.LogWarning(
-                $"[NAAD][Intake] Vendor intake incomplete ({packRoots.Length - missingPacks.Count}/{packRoots.Length} packs, " +
+                $"[NAAD][Intake] Extracted assets incomplete ({extractedAssets.Length - missingAssets.Count}/{extractedAssets.Length} folders, " +
                 $"{scenePrefabs.Length - missingPrefabs.Count}/{scenePrefabs.Length} scene prefabs). " +
-                "Non-fatal by design - re-import per ASSET_INTAKE_MAPPING.md (section 2).");
+                "Run asset extraction pipeline if needed.");
         }
 
         [MenuItem("NAAD/Scenes/Validate Vendor Intake (Strict)")]
         public static void ValidateVendorIntakeStrictMenu() => ValidateVendorIntakeStrict();
 
         /// <summary>
-        /// Strict full-art gate. Unlike ValidateVendorIntake, this fails when vendor packs
-        /// or scene-critical prefabs are missing. Use it on a developer workstation after
-        /// licensed packs have been imported; do not run it as the portable clean-clone gate.
+        /// Strict full-art gate. Unlike ValidateVendorIntake, this fails when extracted assets
+        /// or scene-critical prefabs are missing.
         /// </summary>
         public static void ValidateVendorIntakeStrict()
         {
-            var packRoots = new[]
+            var extractedAssets = new[]
             {
-                "Assets/Brick Project Studio",
-                "Assets/Versatile Studio Assets",
-                "Assets/Kevin Iglesias",
-                "Assets/Awbmecreations",
-                "Assets/Marcos Schultz",
-                "Assets/PalmTreePack"
+                "Assets/NAAD/Content/Environment/PalmTrees",
+                "Assets/NAAD/Content/Environment/Buildings",
+                "Assets/NAAD/Content/Vehicles",
+                "Assets/NAAD/Content/Furniture",
+                "Assets/NAAD/Content/Props"
             };
 
-            var scenePrefabs = new[] { StructurePrefab, DemoCityPrefab, MidHousePrefab, OfficePrefab, LampPrefab };
-            var missingPacks = packRoots.Where(p => !AssetDatabase.IsValidFolder(p)).ToList();
+            var scenePrefabs = new[] { PalmTreePrefab, BuildingPrefab, CarPrefab, BarCabinetPrefab, TablePrefab };
+            var missingAssets = extractedAssets.Where(p => !AssetDatabase.IsValidFolder(p)).ToList();
             var missingPrefabs = scenePrefabs.Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) == null).ToList();
 
-            if (missingPacks.Count == 0 && missingPrefabs.Count == 0)
+            if (missingAssets.Count == 0 && missingPrefabs.Count == 0)
             {
-                Debug.Log("[NAAD][Intake] STRICT PASS: all 6 vendor pack roots and 5 scene-critical prefabs are present.");
+                Debug.Log("[NAAD][Intake] STRICT PASS: all extracted assets and scene-critical prefabs are present.");
                 return;
             }
 
-            foreach (var pack in missingPacks)
-                Debug.LogError($"[NAAD][Intake] STRICT FAIL: missing vendor pack root: {pack}");
+            foreach (var asset in missingAssets)
+                Debug.LogError($"[NAAD][Intake] STRICT FAIL: missing extracted asset folder: {asset}");
             foreach (var prefab in missingPrefabs)
                 Debug.LogError($"[NAAD][Intake] STRICT FAIL: missing scene-critical prefab: {prefab}");
 
             throw new Exception(
-                $"NAAD strict vendor intake failed ({missingPacks.Count} missing pack roots, " +
-                $"{missingPrefabs.Count} missing prefabs). Re-import licensed packs per Content/ASSET_INTAKE_MAPPING.md.");
+                $"NAAD strict asset intake failed ({missingAssets.Count} missing folders, " +
+                $"{missingPrefabs.Count} missing prefabs). Re-run asset extraction pipeline.");
         }
 
         private static void EnsureFolders()
@@ -182,12 +197,22 @@ namespace NAAD.Editor
             CreateDirectionalLight(new Vector3(50f, -30f, 0f), new Color(1f, 0.85f, 0.7f), 1.1f);
             CreateGround("ApartmentFloor", new Vector3(0f, 0f, 0f), new Vector3(40f, 1f, 40f), new Color(0.22f, 0.2f, 0.18f));
 
-            var structure = TryInstantiate(StructurePrefab, root.transform, Vector3.zero, "ApartmentStructure");
+            // Try to use extracted building prefab first, fallback to original
+            var structure = TryInstantiate(BuildingPrefab, root.transform, Vector3.zero, "ApartmentStructure");
             if (structure == null)
             {
-                // Fallback blockout if Structure 01 is unavailable.
+                structure = TryInstantiate(StructurePrefab, root.transform, Vector3.zero, "ApartmentStructure");
+            }
+            if (structure == null)
+            {
+                // Fallback blockout if no building prefab is available.
                 CreateBox("AptShell", root.transform, new Vector3(0f, 1.5f, 0f), new Vector3(10f, 3f, 8f), new Color(0.45f, 0.4f, 0.35f));
             }
+
+            // Add furniture from extracted assets
+            TryInstantiate(TablePrefab, root.transform, new Vector3(-2f, 0f, -2f), "DiningTable");
+            TryInstantiate(ChairPrefab, root.transform, new Vector3(-2f, 0f, -3f), "DiningChair");
+            TryInstantiate(BarCabinetPrefab, root.transform, new Vector3(3f, 0f, -2f), "BarCabinet");
 
             CreateMainCamera(new Vector3(0f, 1.6f, -4f), Quaternion.Euler(8f, 0f, 0f));
 
@@ -262,12 +287,17 @@ namespace NAAD.Editor
                 CreateBox("ClubStage_Fallback", root.transform, clubPos + new Vector3(0f, 0.3f, -6f),
                     new Vector3(8f, 0.6f, 4f), new Color(0.30f, 0.22f, 0.16f));
 
-            // Compact street block — prefer modular houses over the full city mega-prefab.
-            TryInstantiate(MidHousePrefab, root.transform, new Vector3(-18f, 0f, 14f), "House_A");
-            TryInstantiate(MidHousePrefab, root.transform, new Vector3(0f, 0f, 14f), "House_B");
-            TryInstantiate(OfficePrefab, root.transform, new Vector3(20f, 0f, 16f), "Office_A");
-            TryInstantiate(LampPrefab, root.transform, new Vector3(-10f, 0f, -8f), "Lamp_A");
-            TryInstantiate(LampPrefab, root.transform, new Vector3(10f, 0f, -8f), "Lamp_B");
+            // Compact street block — use extracted building prefabs
+            TryInstantiate(BuildingPrefab, root.transform, new Vector3(-18f, 0f, 14f), "House_A");
+            TryInstantiate(BuildingPrefab, root.transform, new Vector3(0f, 0f, 14f), "House_B");
+            TryInstantiate(OfficeBuildingPrefab, root.transform, new Vector3(20f, 0f, 16f), "Office_A");
+            TryInstantiate(LampPostPrefab, root.transform, new Vector3(-10f, 0f, -8f), "Lamp_A");
+            TryInstantiate(LampPostPrefab, root.transform, new Vector3(10f, 0f, -8f), "Lamp_B");
+
+            // Add vehicles from extracted assets
+            TryInstantiate(CarPrefab, root.transform, new Vector3(-5f, 0f, -2f), "Car_Parked_A");
+            TryInstantiate(HatchbackPrefab, root.transform, new Vector3(5f, 0f, -2f), "Car_Parked_B");
+            TryInstantiate(VanPrefab, root.transform, new Vector3(0f, 0f, 8f), "Van_Parked");
 
             // Optional distant city silhouette if available (kept inactive for mobile budget).
             var city = TryInstantiate(DemoCityPrefab, root.transform, new Vector3(0f, 0f, 60f), "CityBackdrop");
@@ -297,6 +327,7 @@ namespace NAAD.Editor
 
             EditorSceneManager.SaveScene(scene, NaadSceneNames.CityStreetPath);
         }
+
         private static void EnsureBuildSettings()
         {
             var desired = new[]
@@ -333,6 +364,12 @@ namespace NAAD.Editor
             var grill = TryInstantiate(SyuGrillOpenPrefab, content.transform, new Vector3(2.6f, 0f, 0.6f), "SYU_Grill_Open");
             if (grill == null)
                 CreateBox("SYU_Grill_Open", content.transform, new Vector3(2.6f, 0.55f, 0.6f), new Vector3(1.2f, 0.9f, 0.8f), Color.black);
+
+            // Add props from extracted assets
+            TryInstantiate(DrinkingGlassPrefab, content.transform, new Vector3(-1f, 0.8f, 0.4f), "DrinkGlass");
+            TryInstantiate(WineBottlePrefab, content.transform, new Vector3(-1.5f, 0.8f, 0.4f), "DrinkBottle");
+            TryInstantiate(TablePrefab, content.transform, new Vector3(0f, 0f, 3f), "VendorTable");
+            TryInstantiate(ChairPrefab, content.transform, new Vector3(0.5f, 0f, 3f), "VendorChair");
 
             CreateBox("SYU_Counter", content.transform, new Vector3(-2.6f, 0.55f, 0.4f), new Vector3(1.6f, 1.1f, 0.9f), new Color(0.4f, 0.25f, 0.12f));
             CreateBox("SYU_Seating_Bench_A", content.transform, new Vector3(0f, 0.3f, 3.4f), new Vector3(2.4f, 0.5f, 0.6f), new Color(0.45f, 0.3f, 0.16f));
@@ -371,6 +408,16 @@ namespace NAAD.Editor
             if (stage == null)
                 CreateBox("NCL_Stage_Platform", content.transform, new Vector3(0f, 0.3f, -5f), new Vector3(8f, 0.6f, 4f), new Color(0.15f, 0.1f, 0.25f));
 
+            // Add bar furniture from extracted assets
+            TryInstantiate(BarCabinetPrefab, content.transform, new Vector3(-6.5f, 0f, -1f), "BarCabinet_Main");
+            TryInstantiate(BarCabinetFilledPrefab, content.transform, new Vector3(-6.5f, 0f, 1f), "BarCabinet_Filled");
+            TryInstantiate(TablePrefab, content.transform, new Vector3(-4f, 0f, 2f), "BarTable");
+            TryInstantiate(ChairPrefab, content.transform, new Vector3(-4f, 0f, 3f), "BarChair");
+
+            // Add props
+            TryInstantiate(DrinkingGlassPrefab, content.transform, new Vector3(-6f, 1.1f, 0f), "BarGlass");
+            TryInstantiate(WineBottlePrefab, content.transform, new Vector3(-7f, 1.1f, 0f), "BarBottle");
+
             CreateBox("NCL_Bar_Counter", content.transform, new Vector3(-6.5f, 0.55f, 0f), new Vector3(3.5f, 1.1f, 1.2f), new Color(0.25f, 0.08f, 0.2f));
             CreateBox("NCL_Booth_VIP_A", content.transform, new Vector3(6.5f, 0.5f, -1f), new Vector3(2.5f, 1f, 2.5f), new Color(0.4f, 0.1f, 0.35f));
             CreateBox("NCL_Booth_VIP_B", content.transform, new Vector3(6.5f, 0.5f, 2.5f), new Vector3(2.5f, 1f, 2.5f), new Color(0.4f, 0.1f, 0.35f));
@@ -406,10 +453,17 @@ namespace NAAD.Editor
             // Water/ocean
             CreateBox("OceanWater", content.transform, new Vector3(0f, -0.5f, 12f), new Vector3(30f, 1f, 10f), new Color(0.1f, 0.4f, 0.7f));
 
-            // Beach elements
-            CreateBox("BeachBar", content.transform, new Vector3(-5f, 0.75f, -2f), new Vector3(4f, 1.5f, 2f), new Color(0.6f, 0.45f, 0.3f));
-            CreateBox("PalmTree_A", content.transform, new Vector3(8f, 2.5f, -5f), new Vector3(0.5f, 5f, 0.5f), new Color(0.4f, 0.3f, 0.15f));
-            CreateBox("PalmTree_B", content.transform, new Vector3(-8f, 2.5f, -4f), new Vector3(0.5f, 5f, 0.5f), new Color(0.4f, 0.3f, 0.15f));
+            // Beach elements - use extracted palm trees
+            TryInstantiate(PalmTreePrefab, content.transform, new Vector3(8f, 0f, -5f), "PalmTree_A");
+            TryInstantiate(PalmTreeOldPrefab, content.transform, new Vector3(-8f, 0f, -4f), "PalmTree_B");
+            TryInstantiate(PalmTreePrefab, content.transform, new Vector3(5f, 0f, -3f), "PalmTree_C");
+
+            // Beach furniture
+            TryInstantiate(TablePrefab, content.transform, new Vector3(-5f, 0f, -2f), "BeachBarTable");
+            TryInstantiate(ChairPrefab, content.transform, new Vector3(-5f, 0f, -1f), "BeachBarChair");
+            TryInstantiate(DrinkingGlassPrefab, content.transform, new Vector3(-5f, 1f, -2f), "BeachDrink");
+
+            // Beach chairs (keep as boxes for now)
             CreateBox("BeachChair_A", content.transform, new Vector3(2f, 0.3f, 3f), new Vector3(1.5f, 0.6f, 2f), new Color(0.8f, 0.2f, 0.2f));
             CreateBox("BeachChair_B", content.transform, new Vector3(4f, 0.3f, 3f), new Vector3(1.5f, 0.6f, 2f), new Color(0.2f, 0.6f, 0.2f));
             CreateBox("BonfirePit", content.transform, new Vector3(0f, 0.4f, 6f), new Vector3(2f, 0.8f, 2f), new Color(0.3f, 0.25f, 0.2f));
@@ -497,56 +551,23 @@ namespace NAAD.Editor
 
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             go.name = name;
-            go.transform.SetParent(parent, true);
+            go.transform.SetParent(parent, false);
             go.transform.position = pos;
             return go;
-        }
-
-        private static void CreateAnchor(string objectName, SceneAnchor.AnchorKind kind, string contentId,
-            string displayName, Vector3 position, string travelScene)
-        {
-            var go = new GameObject(objectName);
-            go.transform.position = position;
-            var anchor = go.AddComponent<SceneAnchor>();
-            anchor.Configure(contentId, kind, displayName, travelScene);
-
-            var col = go.AddComponent<SphereCollider>();
-            col.isTrigger = true;
-            col.radius = 0.75f;
-        }
-
-        private static void CreateMainCamera(Vector3 pos, Quaternion rot)
-        {
-            var go = new GameObject("Main Camera");
-            go.tag = "MainCamera";
-            go.transform.SetPositionAndRotation(pos, rot);
-            go.AddComponent<Camera>();
-            go.AddComponent<AudioListener>();
-        }
-
-        private static void CreateDirectionalLight(Vector3 euler, Color color, float intensity)
-        {
-            var go = new GameObject("Directional Light");
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = color;
-            light.intensity = intensity;
-            light.shadows = LightShadows.Soft;
-            go.transform.rotation = Quaternion.Euler(euler);
         }
 
         private static void CreateGround(string name, Vector3 pos, Vector3 scale, Color color)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
-            go.transform.position = pos + Vector3.up * (-0.5f * scale.y);
+            go.transform.position = pos;
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
             if (renderer != null)
             {
-                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 mat.color = color;
-                renderer.sharedMaterial = mat;
+                renderer.material = mat;
             }
         }
 
@@ -554,18 +575,53 @@ namespace NAAD.Editor
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
-            go.transform.SetParent(parent, true);
+            go.transform.SetParent(parent, false);
             go.transform.position = pos;
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
             if (renderer != null)
             {
-                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 mat.color = color;
-                renderer.sharedMaterial = mat;
+                renderer.material = mat;
             }
         }
 
-        private static string NightDistrictIdsSafe(string suffix) => "naad.scene." + suffix;
+        private static void CreateDirectionalLight(Vector3 rotation, Color color, float intensity)
+        {
+            var lightGO = new GameObject("Directional Light");
+            var light = lightGO.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = color;
+            light.intensity = intensity;
+            lightGO.transform.rotation = Quaternion.Euler(rotation);
+        }
+
+        private static void CreateMainCamera(Vector3 pos, Quaternion rotation)
+        {
+            var camGO = new GameObject("Main Camera");
+            camGO.tag = "MainCamera";
+            var cam = camGO.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.Skybox;
+            camGO.transform.position = pos;
+            camGO.transform.rotation = rotation;
+        }
+
+        private static void CreateAnchor(string name, SceneAnchor.AnchorKind kind, string contentId, string displayName, Vector3 pos, string targetScene)
+        {
+            var go = new GameObject(name);
+            var anchor = go.AddComponent<SceneAnchor>();
+            anchor.Kind = kind;
+            anchor.ContentId = contentId;
+            anchor.DisplayName = displayName;
+            anchor.TargetSceneName = targetScene;
+            go.transform.position = pos;
+        }
+
+        private static string[] NightDistrictIdsSafe(params string[] ids)
+        {
+            // Placeholder for night district IDs - replace with actual IDs from world model
+            return ids;
+        }
     }
 }

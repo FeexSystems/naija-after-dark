@@ -1,0 +1,3 @@
+{
+  "csharpCode": "var rigPath = \"Assets/NAAD/Animation/Characters/Player/PlayerRig.fbx\"; var avatarPath = \"Assets/NAAD/Animation/Avatars/PlayerAvatar.asset\"; var allAssets = AssetDatabase.LoadAllAssetsAtPath(rigPath); Avatar avatar = null; foreach (var asset in allAssets) { if (asset is Avatar a && a.isValid && a.isHuman) { avatar = a; break; } } if (avatar != null) { var dir = System.IO.Path.GetDirectoryName(avatarPath); if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir); AssetDatabase.CreateAsset(avatar, avatarPath); AssetDatabase.SaveAssets(); \"Created: \" + avatarPath; } else { \"No valid avatar found in FBX\"; }"
+}

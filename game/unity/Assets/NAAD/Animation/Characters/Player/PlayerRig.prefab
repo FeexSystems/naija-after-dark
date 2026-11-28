@@ -80,6 +80,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -927199367670048503, guid: 8f7a5b3c2d1e4f6a9b8c7d6e5f4a3b2c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 887777797482265497}
+    - targetCorrespondingSourceObject: {fileID: -927199367670048503, guid: 8f7a5b3c2d1e4f6a9b8c7d6e5f4a3b2c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2803312139461281960}
   m_SourcePrefab: {fileID: 100100000, guid: 8f7a5b3c2d1e4f6a9b8c7d6e5f4a3b2c, type: 3}
 --- !u!1 &3544209081794251867 stripped
 GameObject:
@@ -179,3 +182,28 @@ MonoBehaviour:
   _cameraTransform: {fileID: 0}
   _animationStateManager: {fileID: 0}
   _movementAnimationThreshold: 0.08
+--- !u!114 &2803312139461281960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3544209081794251867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef93bb9fe9d240e418a7fb8b476f3d34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.2D.IK.Runtime::UnityEngine.U2D.IK.CCDSolver2D
+  m_ConstrainRotation: 1
+  m_SolveFromDefaultPose: 1
+  m_Weight: 1
+  m_Chain:
+    m_EffectorTransform: {fileID: 0}
+    m_TargetTransform: {fileID: 0}
+    m_TransformCount: 0
+    m_Transforms: []
+    m_DefaultLocalRotations: []
+    m_StoredLocalRotations: []
+  m_Iterations: 10
+  m_Tolerance: 0.01
+  m_Velocity: 0.5

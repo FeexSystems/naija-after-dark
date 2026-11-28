@@ -3,6 +3,7 @@ using NAAD.Core.State;
 using NAAD.Networking;
 using NAAD.Networking.Config;
 using NAAD.Networking.Supabase;
+using NAAD.Services;
 using NAAD.UI.Scripts;
 using UnityEngine;
 
@@ -55,8 +56,9 @@ namespace NAAD.Core.Bootstrap
                 World = new SupabaseWorldStateService(supabaseConfig, Auth, Logger);
                 Commands = new SupabaseCommandService(supabaseConfig, Auth, Logger);
                 Phone = new SupabasePhoneService(supabaseConfig, Auth, Logger);
-                Dialogue = new SupabaseDialogueService(supabaseConfig, Auth, Logger);
-                Logger.Info("Root", "Application root composed (Supabase live services)");
+                var baseDialogue = new SupabaseDialogueService(supabaseConfig, Auth, Logger);
+                Dialogue = new CachedDialogueService(baseDialogue, Logger);
+                Logger.Info("Root", "Application root composed (Supabase live services with dialogue caching)");
             }
             else
             {

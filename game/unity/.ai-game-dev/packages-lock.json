@@ -2,11 +2,11 @@
   "lockfileVersion": 2,
   "packages": {
     "aigd.image-flux1-schnell": {
-      "version": "1.0.2",
+      "version": "1.0.4",
       "source": "^1.0.2",
-      "resolved": "https://downloads.ai-game.dev/packages/aigd.image-flux1-schnell/aigd.image-flux1-schnell-1.0.2.tgz",
-      "integrity": "sha512-LpVNkqfxeHtj5MIrK4lyxOltRmFY+ab7auKaoEGK11X9KpvW4J5qPx1NlW5v43oGbLt9inuoC0vqwN9IWBuwVQ==",
-      "treeHash": "sha256-ra7lsUpMeHX/TkuumAVBNd9VdspuczCuslwRdVsGROE=",
+      "resolved": "https://downloads.ai-game.dev/packages/aigd.image-flux1-schnell/aigd.image-flux1-schnell-1.0.4.tgz",
+      "integrity": "sha512-0a0rDY1se7m91Fhu5ZiagtvskYRr5VIOyK+Hokht3S/bKz98xOCFg6NXcOipH7Mm7i173vPYWRTiZ4JlkUigEA==",
+      "treeHash": "sha256-teFTJv4VmhLYfrzhkUtR5Wc7Gx6l7rYo0npqkAeSUXo=",
       "engines": {
         "aigd": ">=0.20.0"
       },

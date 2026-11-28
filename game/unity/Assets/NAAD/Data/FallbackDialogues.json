@@ -1,0 +1,82 @@
+{
+  "Entries": [
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111101",
+      "npcName": "Tunde",
+      "Context": "greet",
+      "Dialogues": [
+        "Aha! My guy, welcome to the neighborhood!",
+        "Ah, fresh face! You just arrive tonight?",
+        "My friend, good to see you! How's the night treating you?",
+        "Welcome, welcome! Tunde is here to help you find your way."
+      ],
+      "Emotion": "friendly"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111101",
+      "npcName": "Tunde",
+      "Context": "directions",
+      "Dialogues": [
+        "You want to find the suya spot? Just head down the street, turn left at the blue kiosk. Can't miss it.",
+        "The suya spot is that way, past the mosque. Best suya in Lagos, I tell you!",
+        "Looking for somewhere to eat? The suya spot is two blocks down. Mama Sidi's place."
+      ],
+      "Emotion": "helpful"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111101",
+      "npcName": "Tunde",
+      "Context": "location_info",
+      "Dialogues": [
+        "This is the heart of the nightlife! Everything you need is within walking distance.",
+        "You're in the right place. The beach is that way, the club is the other way. Take your pick!",
+        "Welcome to where the action is. Suya, music, vibes - we got it all."
+      ],
+      "Emotion": "excited"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111101",
+      "npcName": "Tunde",
+      "Context": "error",
+      "Dialogues": [
+        "Network seems down, my friend. But don't worry, I'm still here!",
+        "Can't reach the cloud right now, but we can still talk.",
+        "Technical difficulties, but Tunde never stops! What's on your mind?"
+      ],
+      "Emotion": "reassuring"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111102",
+      "npcName": "Mama Seyi",
+      "Context": "greet",
+      "Dialogues": [
+        "Ah, my child! Welcome, welcome. Come sit, let me feed you.",
+        "Blessings upon you! You must be hungry after your journey.",
+        "Welcome home, my dear. Mama Seyi has something good cooking."
+      ],
+      "Emotion": "maternal"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111102",
+      "npcName": "Mama Seyi",
+      "Context": "food",
+      "Dialogues": [
+        "My jollof is the best in all of Lagos. You'll see!",
+        "Let me get you some suya. My special recipe, very spicy but very good.",
+        "Hungry? Come, I have jollof, suya, and plantain. What would you like?"
+      ],
+      "Emotion": "caring"
+    },
+    {
+      "npcId": "e1111111-1111-1111-1111-111111111102",
+      "npcName": "Mama Seyi",
+      "Context": "error",
+      "Dialogues": [
+        "Even when the network fails, Mama Seyi never fails her children.",
+        "Don't worry about the technical problems. Are you hungry? I can fix that.",
+        "The cloud can wait. Let's talk about what matters - are you doing well?"
+      ],
+      "Emotion": "comforting"
+    }
+  ]
+}

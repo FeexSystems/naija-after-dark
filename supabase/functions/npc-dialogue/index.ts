@@ -37,12 +37,14 @@ const MAX_SUMMARY = 280;
 const MAX_REQUEST_ID = 128;
 const MAX_CONTEXT_CHARS = 4000;
 const MAX_MEMORY_CONTEXT = 5;
-const GEMINI_TIMEOUT_MS = 15_000;
+const GEMINI_TIMEOUT_MS = 10_000; // Reduced from 15s for faster responses
 const GEMINI_MAX_OUTPUT_TOKENS = 512;
 /** Below this importance a memory candidate is treated as noise (Phase C). */
 const MEMORY_IMPORTANCE_THRESHOLD = 0.6;
 /** Hard ceiling on the number of commands a single turn may execute. */
 const MAX_COMMANDS_PER_TURN = 2;
+/** Simple in-memory cache for request deduplication (short TTL). */
+const REQUEST_CACHE_TTL_MS = 5000;
 
 const SYSTEM_PROMPT = `You are Tunde, an event promoter in Lagos nightlife (NAIJA AFTER DARK).
 Personality: street-smart, warm, hustling, loyal once trust is earned.
@@ -66,6 +68,35 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "authorization, content-type, apikey",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+/** Simple in-memory cache for request deduplication (short TTL). */
+interface CacheEntry {
+  response: Record<string, unknown>;
+  timestamp: number;
+}
+const requestCache = new Map<string, CacheEntry>();
+
+function getCachedResponse(requestId: string): Record<string, unknown> | null {
+  const entry = requestCache.get(requestId);
+  if (entry && (Date.now() - entry.timestamp) < REQUEST_CACHE_TTL_MS) {
+    return entry.response;
+  }
+  requestCache.delete(requestId);
+  return null;
+}
+
+function setCachedResponse(requestId: string, response: Record<string, unknown>): void {
+  requestCache.set(requestId, { response, timestamp: Date.now() });
+  // Clean up old entries periodically
+  if (requestCache.size > 100) {
+    const now = Date.now();
+    for (const [key, entry] of requestCache.entries()) {
+      if ((now - entry.timestamp) > REQUEST_CACHE_TTL_MS * 2) {
+        requestCache.delete(key);
+      }
+    }
+  }
+}
 
 const EMOTIONS = ["happy", "excited", "neutral", "angry", "sad", "nervous"] as const;
 const INTENT_TYPES = [
@@ -674,6 +705,8 @@ function buildSuccessEnvelope(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  const startTime = Date.now();
+  
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -706,6 +739,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const { requestId, npcId, playerMessage } = parsed;
 
+  console.log(`[npc-dialogue] Request: ${requestId}, npc: ${npcId}, message: "${playerMessage.substring(0, 50)}..."`);
+
   if (npcId !== TUNDE_ID) {
     return fail(requestId, "NPC_NOT_AI", 400);
   }
@@ -737,8 +772,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const contextPack = buildContextPack(ctxData);
 
   // --- 4. Bounded Gemini generation -------------------------------------
+  // Check for cached response first (deduplication for rapid retries)
+  const cachedResponse = getCachedResponse(requestId);
+  if (cachedResponse) {
+    console.log(`[npc-dialogue] Cache hit for requestId: ${requestId}`);
+    return jsonResponse(cachedResponse, 200);
+  }
+
   const gemini = await callGemini(playerMessage, contextPack);
+  const processingTime = Date.now() - startTime;
+  
   if (!gemini.ok) {
+    console.error(`[npc-dialogue] Gemini failed: ${gemini.errorCode}, time: ${processingTime}ms`);
     const status = gemini.errorCode === "GEMINI_TIMEOUT" ? 504 : 502;
     return fail(requestId, gemini.errorCode ?? "GEMINI_FAILED", status, gemini.errorMessage);
   }
@@ -746,6 +791,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // --- 5. Strict output validation --------------------------------------
   const validated = validateDialogueResponse(gemini.parsed);
   if (!validated) {
+    console.error(`[npc-dialogue] Schema validation failed, time: ${processingTime}ms`);
     return fail(requestId, "SCHEMA_VALIDATION_FAILED", 502);
   }
 
@@ -758,7 +804,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  return jsonResponse(buildSuccessEnvelope(requestId, validated, commandResults), 200);
+  const successEnvelope = buildSuccessEnvelope(requestId, validated, commandResults);
+  console.log(`[npc-dialogue] Success: ${requestId}, time: ${processingTime}ms`);
+  // Cache the response for deduplication
+  setCachedResponse(requestId, successEnvelope);
+  return jsonResponse(successEnvelope, 200);
 });
 
 function isRecord(value: unknown): value is Record<string, unknown> {

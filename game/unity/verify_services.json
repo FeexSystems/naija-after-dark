@@ -1,0 +1,3 @@
+{
+  "csharpCode": "var root = NAAD.Core.Bootstrap.NAADApplicationRoot.Instance; if (root != null && root.Dialogue != null) { \"Dialogue service: \" + root.Dialogue.GetType().Name; } else { \"No dialogue service\"; }"
+}
